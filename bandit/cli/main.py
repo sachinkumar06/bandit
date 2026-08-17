@@ -454,6 +454,13 @@ def main():
             args.confidence = 4
         # Other strings will be blocked by argparse
 
+    # -l/-i use action="count", so repeating them past the number of ranking
+    # levels (e.g. "-llll" or "-ii -ll -ii -ll") would push the RANKING index
+    # out of range and crash. Clamp to the highest level instead.
+    max_level = len(constants.RANKING)
+    args.severity = min(args.severity, max_level)
+    args.confidence = min(args.confidence, max_level)
+
     # Handle .bandit files in projects to pass cmdline args from file
     ini_options = _get_options_from_ini(args.ini_path, args.targets)
     if ini_options:

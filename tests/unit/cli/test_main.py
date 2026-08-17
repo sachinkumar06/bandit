@@ -326,3 +326,34 @@ class BanditCLIMainTests(testtools.TestCase):
             mock_mgr_results_ct.return_value = 1
 
             self.assertRaisesRegex(SystemExit, "0", bandit.main)
+
+    @mock.patch(
+        "sys.argv",
+        [
+            "bandit",
+            "-c",
+            "bandit.yaml",
+            "test",
+            "-o",
+            "output",
+            "-ii",
+            "-ll",
+            "-ii",
+            "-ll",
+        ],
+    )
+    def test_main_repeated_severity_confidence_flags_do_not_crash(self):
+        # Regression: -l/-i use action="count", so repeating them past the
+        # number of ranking levels used to push the RANKING index out of range
+        # and raise IndexError. They should now clamp to the highest level and
+        # exit normally.
+        temp_directory = self.useFixture(fixtures.TempDir()).path
+        os.chdir(temp_directory)
+        with open("bandit.yaml", "w") as fd:
+            fd.write(bandit_config_content)
+        with mock.patch(
+            "bandit.core.manager.BanditManager.results_count"
+        ) as mock_mgr_results_ct:
+            mock_mgr_results_ct.return_value = 0
+            # Must exit cleanly rather than raising IndexError.
+            self.assertRaisesRegex(SystemExit, "0", bandit.main)
